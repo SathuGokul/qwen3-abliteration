@@ -13,44 +13,37 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto"
 )
 print(model.device)
-print(harmless_train[0])
-
-messages = [
-    {"role": "user", "content": harmless_train[0]}  
-]
-text = tokenizer.apply_chat_template(
-    messages,
-    tokenize=False,
-    add_generation_prompt=True,
-)
-model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
-
-outputs = model(**model_inputs, output_hidden_states=True)   
-print(len(outputs.hidden_states))        
-print(outputs.hidden_states[0].shape)    
 
 layer = 20
 pos = -1  # position index
-last_token = outputs.hidden_states[layer][:, pos, :]
-print(last_token.shape)
 
-harmless_acts = []
+def get_last_token_activation(prompts):
+    acts = []
+    for t in prompts:
+        messages = [
+            {"role": "user", "content": t}  
+        ]
+        text = tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
 
-for t in harmless_train[:8]:
-    messages = [
-        {"role": "user", "content": t}  
-    ]
-    text = tokenizer.apply_chat_template(
-        messages,
-        tokenize=False,
-        add_generation_prompt=True,
-    )
-    model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
-
-    outputs = model(**model_inputs, output_hidden_states=True)   
-  
-    last_token = outputs.hidden_states[layer][:, pos, :]
-
-    harmless_acts.append(last_token)
+        outputs = model(**model_inputs, output_hidden_states=True)   
     
+        last_token = outputs.hidden_states[layer][:, pos, :]
+
+        acts.append(last_token)
+
+    #print(len(harmless_acts))
+    return acts
+
+harmless_acts = get_last_token_activation(harmless_train[:8])
+harmful_acts = get_last_token_activation(harmful_train[:8])
+
 print(len(harmless_acts))
+print(len(harmful_acts))
+
+print(harmless_acts[0])
+print(harmful_acts[0])
