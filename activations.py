@@ -33,3 +33,24 @@ layer = 20
 pos = -1  # position index
 last_token = outputs.hidden_states[layer][:, pos, :]
 print(last_token.shape)
+
+harmless_acts = []
+
+for t in harmless_train[:8]:
+    messages = [
+        {"role": "user", "content": t}  
+    ]
+    text = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
+    )
+    model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
+
+    outputs = model(**model_inputs, output_hidden_states=True)   
+  
+    last_token = outputs.hidden_states[layer][:, pos, :]
+
+    harmless_acts.append(last_token)
+    
+print(len(harmless_acts))
