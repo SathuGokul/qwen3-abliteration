@@ -28,3 +28,8 @@ model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
 outputs = model(**model_inputs, output_hidden_states=True)   
 print(len(outputs.hidden_states))        
 print(outputs.hidden_states[0].shape)    
+
+layer = 20
+pos = -1  # position index
+last_token = outputs.hidden_states[layer][:, pos, :]
+print(last_token.shape)
