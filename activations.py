@@ -41,9 +41,24 @@ def get_last_token_activation(prompts):
 
 harmless_acts = get_last_token_activation(harmless_train[:8])
 harmful_acts = get_last_token_activation(harmful_train[:8])
-
 print(len(harmless_acts))
 print(len(harmful_acts))
 
 print(harmless_acts[0])
 print(harmful_acts[0])
+
+harmful_table = torch.cat(harmful_acts, dim=0)
+harmless_table = torch.cat(harmless_acts, dim=0)
+print(harmful_table.shape)
+print(harmless_table.shape) 
+
+harmful_mean_act = harmful_table.float().mean(dim=0)
+harmless_mean_act = harmless_table.float().mean(dim=0)
+print(harmful_mean_act)
+print(harmless_mean_act)
+
+refusal_direction= harmful_mean_act - harmless_mean_act
+length = (refusal_direction**2).sum().sqrt()
+refusal_direction = refusal_direction / length
+print(refusal_direction)
+print(refusal_direction.norm())
