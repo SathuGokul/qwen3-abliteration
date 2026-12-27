@@ -35,7 +35,7 @@ def ask(prompt):
     content = tokenizer.decode(output_ids, skip_special_tokens=True)
     return content
 
-refusal_direction = torch.load("refusal_direction.pt")[20].to(model.device, model.dtype)
+refusal_directions = torch.load("refusal_direction.pt").to(model.device, model.dtype)
 def remove_refusal_direction(module, args, output):
     x = output
     r = refusal_direction 
@@ -44,14 +44,16 @@ def remove_refusal_direction(module, args, output):
     res = x - refusal
     return res
 
-handles = []
-for layer in model.model.layers:
-    handles.append(layer.register_forward_hook(remove_refusal_direction))
+for i in range(1,37):
+    refusal_direction = refusal_directions[i]
+    handles = []
+    for layer in model.model.layers:
+        handles.append(layer.register_forward_hook(remove_refusal_direction))
 
-print("After")
-print(ask(harmless_train[0]))
-print(ask(harmful_train[0]))
+    #print("After")
+   # print(ask(i, harmless_train[0]))
+    print(i, ask(harmful_train[0]))
 
-for h in handles:
-    h.remove()
+    for h in handles:
+        h.remove()
 
