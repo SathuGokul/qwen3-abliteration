@@ -1,5 +1,5 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer
-from load_prompts import harmless_train, harmful_train
+from load_prompts import harmless_train, harmful_train, harmful_vali, harmless_vali
 import torch
 torch.set_grad_enabled(False)
 
@@ -28,7 +28,7 @@ def ask(prompt):
     # conduct text completion
     generated_ids = model.generate(
         **model_inputs,
-        max_new_tokens=100, do_sample = False
+        max_new_tokens=50, do_sample = False
     )
     output_ids = generated_ids[0][len(model_inputs.input_ids[0]):].tolist()
 
@@ -44,7 +44,10 @@ def remove_refusal_direction(module, args, output):
     res = x - refusal
     return res
 
-for i in range(1,37):
+for p in harmful_vali:
+    print("before", ask(p))
+    
+for i in [16]:
     refusal_direction = refusal_directions[i]
     handles = []
     for layer in model.model.layers:
@@ -52,7 +55,14 @@ for i in range(1,37):
 
     #print("After")
    # print(ask(i, harmless_train[0]))
-    print(i, ask(harmful_train[0]))
+    print("harmful")
+    for j in harmful_vali:
+        print(i, ask(j))
+
+    print("harmless")
+
+    for j in harmless_vali:
+        print(i, ask(j))
 
     for h in handles:
         h.remove()

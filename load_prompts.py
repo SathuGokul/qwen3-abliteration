@@ -17,3 +17,8 @@ print(len(harmful_train))
 print(len(harmless_test))
 print(len(harmful_test))
 
+harmful_vali = harmful["train"].shuffle(seed=67).select(range(200,216))["text"]
+harmless_vali = harmless["train"].shuffle(seed=67).select(range(200,216))["text"]
+
+print(len(harmful_vali))
+print(len(harmless_vali))
