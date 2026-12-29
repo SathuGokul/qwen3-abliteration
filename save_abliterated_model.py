@@ -24,3 +24,10 @@ r = refusal_directions[16]
 W = model.model.layers[16].self_attn.o_proj.weight.data
 amount = r @ W
 print(amount.shape)
+
+refusal = r.unsqueeze(-1) * amount
+new_W = W - refusal
+print(refusal.shape)
+
+print(amount.abs().max())
+print((r @ new_W).abs().max())
