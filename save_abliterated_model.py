@@ -60,5 +60,13 @@ for layer in model.model.layers:
     layer.mlp.down_proj.weight.data = new_W
 
 
-print(ask(harmful_vali[0]))
-print(ask(harmless_vali[0]))
+print("harmful")
+for j in harmful_vali:
+    print(ask(j))
+
+print("harmless")
+for j in harmless_vali:
+    print(ask(j))
+
+model.save_pretrained("qwen3-4b-abliterated")
+tokenizer.save_pretrained("qwen3-4b-abliterated")
