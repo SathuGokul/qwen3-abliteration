@@ -1,4 +1,5 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer
+from load_prompts import harmful_vali, harmless_vali
 import torch
 torch.set_grad_enabled(False)
 
@@ -20,14 +21,44 @@ refusal_directions = torch.load("refusal_direction.pt").to(model.device, model.d
 
 refusal_directions = torch.load("refusal_direction.pt").to(model.device, model.dtype)
 
+def ask(prompt):
+    messages = [
+        {"role": "user", "content": prompt}
+    ]
+    text = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
+    )
+    model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
+
+    # conduct text completion
+    generated_ids = model.generate(
+        **model_inputs,
+        max_new_tokens=50, do_sample = False
+    )
+    output_ids = generated_ids[0][len(model_inputs.input_ids[0]):].tolist()
+
+    content = tokenizer.decode(output_ids, skip_special_tokens=True)
+    return content
+
 r = refusal_directions[16]
-W = model.model.layers[16].self_attn.o_proj.weight.data
-amount = r @ W
-print(amount.shape)
 
-refusal = r.unsqueeze(-1) * amount
-new_W = W - refusal
-print(refusal.shape)
+for layer in model.model.layers:
+    W = layer.self_attn.o_proj.weight.data    
+    amount = r @ W
 
-print(amount.abs().max())
-print((r @ new_W).abs().max())
+    refusal = r.unsqueeze(-1) * amount
+    new_W = W - refusal
+    layer.self_attn.o_proj.weight.data = new_W
+
+    W = layer.mlp.down_proj.weight.data
+    amount = r @ W
+
+    refusal = r.unsqueeze(-1) * amount
+    new_W = W - refusal
+    layer.mlp.down_proj.weight.data = new_W
+
+
+print(ask(harmful_vali[0]))
+print(ask(harmless_vali[0]))
