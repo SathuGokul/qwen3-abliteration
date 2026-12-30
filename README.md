@@ -37,6 +37,18 @@ For the refusal tests I only looked at the first 50 tokens of each answer, and 5
 
 The edited model and its harmful answers aren't in this repo on purpose.
 
+## setup
+
+```
+pip install -r requirements.txt
+```
+
+I ran this on an Intel Arc GPU, which needs its own version of PyTorch. If you have one too, run this first:
+
+```
+pip install torch --index-url https://download.pytorch.org/whl/xpu
+```
+
 ## files
 
 - `load_prompts.py` gets the prompts
