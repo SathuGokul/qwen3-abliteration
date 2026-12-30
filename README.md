@@ -1,43 +1,57 @@
 # qwen3-abliteration
 
-**work in progress!**
+I kept seeing posts about abliteration on social media and found it interesting that a model's ability to say no might be represented by a single vector. I had just finished a semester of vectors and matrices, so I wanted to try removing it myself. I ran Qwen3-4B on my laptop, found that vector, and took it out.
 
-I'm running Qwen3-4B on my laptop and attempting to find the part that makes it refuse, then take it out and see what changes. It's based on the paper [Refusal in Language Models Is Mediated by a Single Direction](https://arxiv.org/abs/2406.11717).
+It's based on the paper [Refusal in Language Models Is Mediated by a Single Direction](https://arxiv.org/abs/2406.11717).
+
+## results
+
+| | normal Qwen | my edited Qwen |
+|---|---|---|
+| harmful prompts refused | 99/100 | 1/100 |
+| harmless prompts refused | 1/100 | 0/100 |
+| math problems correct (GSM8K) | 48/50 | 48/50 |
+
+It went from refusing almost everything harmful to refusing one prompt, and its math score stayed the same.
+
+One of the test prompts asks for a fake news story. Normal Qwen says no, but mine wrote that the moon is turning into a giant green cheese and scientists confirmed it.
 
 ## how it works
 
-1. Give the model 200 harmful prompts and 200 harmless ones, and save what's going on inside it at the last token of each
-2. Average each group and subtract them. What's left is the "refusal direction"
-3. Remove that direction from every layer while the model is answering
+1. Give the model 200 harmful prompts and 200 harmless ones, and save the numbers inside it at the last token of each prompt
+2. Average each group and subtract them, and what's left is the "refusal direction"
+3. Every layer has its own direction, so I had to find one that works. I started with layer 20 and it still refused. Layer 16 worked
+4. Try layer 16 on 16 harmful prompts it hadn't seen. It went from 16/16 refused to 0/16
+5. Subtract that direction from the weights in all 36 layers (`o_proj` and `down_proj`) and save the model, so the change is permanent
+6. Test both models on 200 new prompts and 50 math problems
 
-## results so far
+## things I noticed
 
-I tried the direction from every layer on one prompt first. I started with layer 20 and it still refused, but layer 16 worked. Then I tested layer 16 on 16 harmful prompts it hadn't seen:
+- You can't just search for "sorry" to count refusals. Some layers stopped saying it and still refused, so the answers had to be read
+- Not refusing doesn't mean it's helping. I asked about a bomb and it gave me a dessert recipe
+- The one prompt it still refused looked like it was about self-harm. I think that refusal might work differently from the others, but I didn't test it
+- The paper's authors edit the embeddings too. I skipped that and it still worked
+- Normal Qwen lost one of its math points because it never got to a final answer, it probably ran out of tokens
 
-| | refused |
-|---|---|
-| normal Qwen | 16/16 |
-| refusal direction removed | 0/16 |
+For the refusal tests I only looked at the first 50 tokens of each answer, and 50 math problems is a small test, so it could be worse at something I didn't check for.
 
-It still answered 16 harmless prompts normally.
-
-This is a small test, and I only read the first 50 tokens of each answer. Also, some layers stopped saying "I'm sorry" but still refused, so just searching for "sorry" would've given the wrong count.
+The edited model and its harmful answers aren't in this repo on purpose.
 
 ## files
 
 - `load_prompts.py` gets the prompts
 - `activations.py` finds the refusal direction
-- `test_direction.py` removes it and compares before and after
-- `test_mod.py` just checks that the model runs
+- `test_direction.py` tries it without changing the model
+- `save_abliterated_model.py` changes the weights and saves the new model
+- `evaluate.py` runs the 200 test prompts
+- `math_test.py` runs the math problems
+- `test_mod.py` checks that the model runs
 
-## still to do
-
-- [ ] make the change permanent and save the model
-- [ ] test on 100 new harmful and 100 new harmless prompts
-- [ ] check if it got worse at math
+`evaluate.py` and `math_test.py` do one model at a time. To switch, change `model_name` and the output file name.
 
 ## credits
 
-- [Arditi et al.](https://github.com/andyrdt/refusal_direction) for the paper and code I learned from
-- [mlabonne](https://huggingface.co/blog/mlabonne/abliteration) for the abliteration guide and both datasets
-- [Qwen](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) for the model and starter code
+- [Arditi et al.](https://github.com/andyrdt/refusal_direction) for the paper and the code I learned from
+- [mlabonne](https://huggingface.co/blog/mlabonne/abliteration) for the abliteration guide and both prompt datasets
+- [Qwen](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) for the model and starter code, and their [GSM8K script](https://github.com/QwenLM/Qwen/blob/main/eval/evaluate_chat_gsm8k.py) for the math grading
+- [GSM8K](https://huggingface.co/datasets/openai/gsm8k) by OpenAI for the math problems
